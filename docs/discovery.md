@@ -69,3 +69,24 @@ These are pilot targets, not measured implementation results.
 ## 9. Acceptance Criteria
 
 The pilot must demonstrate end-to-end NDR resolution, verified TMS updates, multilingual conversations, safe customer handling and an accessible operations console. The required automated evaluation endpoints must be available on the deployed application when evaluation mode is enabled.
+
+## 10. NDR Data Analysis
+
+On 24 December 2026, a live TMS pagination test retrieved all 2,000 open NDR events in 65.85 seconds, with 100% record coverage and zero duplicate NDR IDs.
+
+| NDR Reason | Count | Percentage |
+|---|---:|---:|
+| CUSTOMER_NOT_REACHABLE | 757 | 37.85% |
+| ADDRESS_ISSUE | 462 | 23.10% |
+| FUTURE_DELIVERY_REQUESTED | 270 | 13.50% |
+| CUSTOMER_REFUSED | 266 | 13.30% |
+| COD_NOT_READY | 245 | 12.25% |
+| **Total** | **2,000** | **100%** |
+
+### Key Findings
+
+Customer unavailability and address issues account for 60.95% of all observed NDR events. Therefore, customer re-engagement, delivery rescheduling and address correction are prioritized in the proposed solution.
+
+The remaining workflows address future delivery requests, customer refusal and COD payment readiness.
+
+Source: Live Dellivery TMS sandbox pagination test. Detailed results are available in `docs/testing.md`.
