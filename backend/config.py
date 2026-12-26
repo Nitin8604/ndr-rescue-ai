@@ -14,6 +14,14 @@ class Settings(BaseSettings):
 
     DATABASE_URL: SecretStr
 
+    LLM_PROVIDER: str = "gemini"
+
+    GEMINI_API_KEY: SecretStr = SecretStr("")
+
+    GEMINI_MODEL: str = "gemini-3.1-flash-lite"
+    
+    LLM_TIMEOUT_SECONDS: int = 30
+
     TMS_RATE_LIMIT: int = 30
 
     TMS_MAX_RETRIES: int = 5

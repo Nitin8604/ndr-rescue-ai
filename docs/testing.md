@@ -84,3 +84,69 @@ Database integration tests require a configured PostgreSQL database with initial
 - Conversation agent and end-to-end evaluation are pending.
 - The rate limiter currently operates within a single backend process.
 - Database RLS is enabled, but application-level authorization and tenant isolation still require implementation.
+## Day 2 and Day 3 Backend Verification
+
+### Automated Testing
+
+- Total automated tests: 140
+- Passed: 140
+- Failed: 0
+- Latest execution time: 9.15 seconds
+
+### Live TMS Integration
+
+Verified against the sandbox TMS:
+
+- Delivery rescheduling
+- Corrected address write-back
+- Pincode serviceability validation
+- Prepaid conversion request (PREPAID_PENDING)
+- Customer refusal and RTO confirmation
+- STOP and customer opt-out
+- Human escalation
+- Invalid delivery date rejection
+- Duplicate confirmation protection
+
+### Multilingual Agent
+
+Live rescheduling verified in four languages:
+
+| Language | Result |
+|----------|--------|
+| English | PASS |
+| Hinglish | PASS |
+| Hindi | PASS |
+| Tamil | PASS |
+
+All four scenarios verified customer confirmation,
+actual TMS write-back and duplicate protection.
+
+### Reminder System
+
+- Reminder eligibility tests: 14 passed
+- Default reminder delay: 30 minutes
+- Scheduler polling interval: 60 seconds
+- Maximum one reminder per conversation
+- Persisted reminders observed: 1
+- Duplicate reminders observed: 0
+
+### Action Recovery
+
+- Recovery orchestration tests: 8 passed
+- Tenant-scoped recovery
+- Original idempotency key reuse
+- Bounded recovery attempts
+- Exception handling
+- Manual recovery runner
+
+### Known Limitations
+
+- Recovery tests use mocked dependencies.
+- Actual lost-response recovery requires further testing.
+- Automatic recovery scheduling is not implemented.
+- Crash recovery for stuck processing actions is pending.
+- Multilingual live verification covers rescheduling,
+  not every possible conversation scenario.
+- Prepaid conversion does not mean payment is completed.
+- Frontend, operations dashboard and deployment are pending.
+
