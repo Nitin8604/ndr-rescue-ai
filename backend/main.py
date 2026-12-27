@@ -78,3 +78,32 @@ async def stop_reminder_scheduler():
         with suppress(asyncio.CancelledError):
             await task
 
+
+# FRONTEND CORS CONFIGURATION
+
+import os
+from fastapi.middleware.cors import CORSMiddleware
+
+allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
+]
+
+frontend_url = os.getenv("FRONTEND_URL", "").strip()
+
+if frontend_url:
+    allowed_origins.append(frontend_url.rstrip("/"))
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"]
+)
+
+# OPERATIONS DASHBOARD ROUTES
+
+from ops_routes import router as ops_router
+
+app.include_router(ops_router)
