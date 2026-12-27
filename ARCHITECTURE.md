@@ -1,49 +1,97 @@
-# NDR Rescue AI – System Architecture
+
+# NDR Rescue AI - System Architecture
 
 ## 1. Overview
 
-NDR Rescue AI is a delivery recovery platform designed to reduce failed deliveries by communicating with customers, collecting structured delivery preferences and updating the Dellivery TMS.
+NDR Rescue AI is a multilingual delivery recovery prototype that integrates customer communication, deterministic business rules, persistent conversation tracking and reliable Dellivery TMS write-back.
 
-## 2. Technology Stack
-
-| Layer | Technology |
-|---|---|
-| Backend | Python, FastAPI |
-| HTTP Integration | HTTPX |
-| ORM | SQLAlchemy |
-| Database Driver | Psycopg 3 |
-| Database | PostgreSQL, Supabase |
-| Testing | Pytest, Pytest-asyncio |
-| Frontend (planned) | React, Vite, Tailwind CSS |
-| AI Agent (planned) | LLM with deterministic state machine |
-| Version Control | Git, GitHub |
-
-## 3. System Architecture
+## 2. High-Level Architecture
 
 ```mermaid
 flowchart TD
-    A[Dellivery TMS] <--> B[Reliable TMS Client]
-    B <--> C[FastAPI Backend]
-    C <--> D[PostgreSQL Database]
-    C <--> E[AI Conversation Agent - Planned]
-    E --> F[Safety and Validation - Planned]
-    C <--> G[WhatsApp Style Chat - Planned]
-    C <--> H[Operations Dashboard - Planned]
+    subgraph Vercel
+        A[React Customer Chat]
+        B[Operations Dashboard]
+    end
+
+    subgraph Render
+        C[FastAPI API Layer]
+        D[Conversation Service]
+        E[Safety and PII Masking]
+        F[Multilingual Intent Detection]
+        G[Gemini Client]
+        H[State Machine]
+        I[Action Service]
+        J[TMS Client]
+        K[Reminder Scheduler]
+        L[Recovery Service]
+    end
+
+    A <--> C
+    B <--> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    F --> H
+    G --> H
+    H --> I
+    I --> J
+    K --> M[(Supabase PostgreSQL)]
+    L --> I
+    D <--> M
+    I <--> M
+    J <--> N[Dellivery TMS Sandbox]
 ```
 
-## 4. TMS Integration
+## 3. Conversation Workflow
 
-The TMS client supports:
+```mermaid
+sequenceDiagram
+    participant U as Customer
+    participant B as Backend
+    participant A as AI Agent
+    participant D as Database
+    participant T as TMS
 
-- Bearer token authentication.
-- Sliding-window rate limiting.
-- Maximum 30 requests per minute per API key within a single process.
-- Exponential backoff with jitter.
-- HTTP 429 Retry-After handling.
-- Network failure retries.
-- Paginated NDR event retrieval.
-- Stable idempotency headers during write retries.
-- Shipment retrieval and write-back API methods.
+    U->>B: AWB and sandbox key
+    B->>T: Fetch shipment and NDR
+    B->>D: Create conversation
+    B-->>U: Reason-specific greeting
+    U->>B: Tomorrow morning
+    B->>A: Safe intent analysis
+    A-->>B: Structured delivery preference
+    B->>B: Validate date and slot
+    B-->>U: Request confirmation
+    U->>B: YES
+    B->>D: Persist pending action
+    B->>T: Idempotent reattempt request
+    T-->>B: Action result
+    B->>D: Persist outcome
+    B-->>U: Confirmed result
+```
+
+## 4. Conversation State Machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> Started
+    Started --> CollectingDetails
+    Started --> AwaitingConfirmation
+    CollectingDetails --> AwaitingConfirmation
+    AwaitingConfirmation --> ExecutingAction: YES
+    AwaitingConfirmation --> CollectingDetails: NO or change
+    ExecutingAction --> Resolved: Successful write
+    Started --> Escalated: Human help
+    CollectingDetails --> Escalated: Human help
+    Started --> Closed: Abuse or closure
+    Started --> OptedOut: STOP
+    CollectingDetails --> OptedOut: STOP
+    AwaitingConfirmation --> OptedOut: STOP
+    Resolved --> OptedOut: STOP
+```
+
+This diagram shows representative transitions. Uncertain TMS writes are recorded for reconciliation rather than reported as successful.
 
 ## 5. Database Model
 
@@ -57,87 +105,148 @@ erDiagram
     SHIPMENTS ||--o{ AUDIT_LOGS : records
 ```
 
-### Tables
+| Table | Responsibility |
+|---|---|
+| shipments | Tenant-scoped shipment information |
+| ndr_events | Failed delivery reasons |
+| conversations | State, language, outcomes and timestamps |
+| messages | Conversation history |
+| tms_actions | Action payloads, status and idempotency keys |
+| audit_logs | Masked operational events |
 
-- shipments: Tenant-scoped shipment records.
-- ndr_events: Failed delivery events.
-- conversations: Conversation state and outcomes.
-- messages: Customer and agent messages.
-- tms_actions: Write-back payloads and idempotency keys.
-- audit_logs: Masked operational activity.
+Unique constraints prevent duplicate shipment records and duplicate idempotency keys.
 
-## 6. Planned Conversation Workflow
+## 6. Backend Components
 
-1. Retrieve an open NDR event.
-2. Identify the failure reason.
-3. Determine the customer language.
-4. Start a reason-specific conversation.
-5. Collect and validate customer preferences.
-6. Obtain customer confirmation.
-7. Persist a pending action and idempotency key.
-8. Execute the TMS write-back.
-9. Record the result and update the conversation state.
-10. Display the shipment timeline and operational metrics.
+| Module | Responsibility |
+|---|---|
+| main.py | FastAPI, CORS and application lifecycle |
+| eval_routes.py | Evaluation and customer polling endpoints |
+| ops_routes.py | Dashboard, timeline and human takeover |
+| conversation_service.py | Conversation orchestration |
+| agent.py | Intent analysis and AI integration |
+| llm_client.py | Gemini communication |
+| multilingual.py | Multilingual intent detection |
+| localization.py | Localized customer responses |
+| safety.py | PII masking and safety rules |
+| validators.py | Delivery date, slot and pincode validation |
+| state_machine.py | Deterministic conversation transitions |
+| action_service.py | Validated TMS action execution |
+| tms_client.py | Reliable TMS API communication |
+| rate_limiter.py | Per-key request throttling |
+| reminder_service.py | Reminder eligibility |
+| reminder_scheduler.py | Background reminder processing |
+| recovery_service.py | Uncertain action reconciliation |
+| models.py | Database entities |
+| database.py | Database connections and sessions |
 
-## 7. Security Design
+## 7. Reliability Design
 
-Implemented foundations:
+The TMS integration uses:
 
-- Environment-based secret management.
-- Masked configuration secrets.
-- Disabled SQL parameter logging.
-- Database Row Level Security.
-- Revoked anonymous and authenticated Data API table access.
-- Unique idempotency constraints.
+- Bearer token authentication.
+- Automatic pagination.
+- Per-key sliding-window rate limiting.
+- Exponential backoff and jitter.
+- Retry-After handling.
+- Stable idempotency keys during retries.
+- Persistent action status tracking.
+- Reconciliation support for uncertain outcomes.
 
-Planned safeguards:
+The agent does not directly execute shipment modifications. The state machine and action service validate customer intent and confirmation before execution.
 
-- PII masking before LLM calls and application logging.
-- Customer opt-out handling.
-- Backend authentication and tenant isolation.
-- Restricted agent actions.
-- Human takeover.
-- Input validation and prompt injection resistance.
+## 8. Business Rules
 
-## 8. Design Trade-offs
+- Delivery dates must satisfy the TMS scheduling window.
+- Sunday delivery is rejected.
+- Delivery slots must be supported by the TMS.
+- Corrected addresses require structured fields.
+- Pincode serviceability is checked before address updates.
+- Prepaid conversion requests do not imply completed payment.
+- Refusal can lead to confirmed RTO.
+- STOP prevents further automated outreach.
+- Human escalation transfers conversation responsibility.
 
-### Single backend process
+## 9. Security and Privacy
 
-An in-memory rate limiter reduces infrastructure complexity. Multiple workers would require a shared rate-limiting mechanism.
+- Secrets are stored in environment variables.
+- Database parameter logging is restricted.
+- Tenant scope is derived from the sandbox API key.
+- Customer polling uses a session-specific token.
+- PII masking and input restrictions reduce sensitive LLM exposure.
+- Address collection uses a structured form.
+- Database Row Level Security restricts direct anonymous access.
+- Deterministic rules prevent unsupported shipment actions.
+
+These controls are appropriate for prototype evaluation but do not constitute a complete commercial security audit.
+
+## 10. Deployment
+
+| Component | Platform |
+|---|---|
+| React frontend | Vercel |
+| FastAPI backend | Render |
+| PostgreSQL | Supabase |
+| AI inference | Google Gemini |
+| Source control | GitHub |
+
+Frontend:
+https://ndr-rescue-ai-nu.vercel.app/
+
+Backend:
+https://ndr-rescue-ai-backend-4k12.onrender.com/
+
+CORS permits the configured frontend origin.
+
+## 11. Design Trade-offs
+
+### Hybrid AI
+
+Deterministic rules handle supported intents and business constraints. Gemini assists with language understanding when appropriate. This reduces the risk of unauthorized or hallucinated actions.
+
+### Single Process
+
+In-memory rate limiting and session credentials simplify prototype deployment. Distributed deployment would require shared session storage, distributed locking and rate limiting.
 
 ### PostgreSQL
 
-Relational constraints and transactions support reliable conversation and action persistence.
+Relational constraints and transactions support durable conversation and action tracking.
 
-### Hybrid AI architecture
+### Web Chat
 
-A planned LLM layer will understand natural language, while deterministic business rules will control shipment modifications.
+A WhatsApp-style simulator enables evaluation without requiring live messaging provider approval.
 
-### Web chat instead of live WhatsApp
+### Polling
 
-A WhatsApp-style simulator is planned to simplify evaluation without requiring external messaging approval.
+Customer updates and dashboard refresh use polling rather than WebSockets to simplify deployment.
 
-### Schema initialization
+### Free Hosting
 
-SQLAlchemy create_all is used for the initial prototype. Versioned database migrations are a future improvement.
+Render and Vercel provide accessible deployment with minimal infrastructure cost. Backend cold starts and background scheduler availability are limitations.
 
-## 9. Implementation Status – 24 December 2026
+### Schema Management
 
-Completed:
+SQLAlchemy create_all initializes the prototype database. Versioned migrations are a future improvement.
 
-- Backend foundation.
-- TMS client implementation.
-- Live authentication and shipment retrieval.
-- Full pagination of 2,000 NDR events.
-- PostgreSQL connectivity.
-- Six database tables.
-- Fourteen passing automated tests.
+## 12. Future Improvements
 
-Pending:
+- Distributed session storage and rate limiting.
+- Stronger authentication and operator authorization.
+- Durable background workers and recovery scheduling.
+- Live WhatsApp and voice integration.
+- Continuous NDR ingestion and bulk outreach.
+- Larger multilingual evaluation dataset.
+- Measured cost per successful rescue.
+- Comprehensive privacy and security testing.
 
-- AI conversation agent.
-- Persistent action recovery.
-- Live TMS write-back verification.
-- Evaluation endpoints.
-- Frontend and operations dashboard.
-- Deployment and end-to-end testing.
+## 13. Verification Status
+
+- 140 automated backend tests passed.
+- Frontend build and lint passed.
+- Live sandbox TMS integration tested.
+- Four-language rescheduling tested.
+- Address correction and human takeover tested.
+- Production customer chat and dashboard verified.
+- Production operator polling and ambiguous-write recovery need further live verification.
+
+Status: deployed hackathon prototype as of 27 December 2026.

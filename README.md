@@ -1,106 +1,253 @@
+
 # NDR Rescue AI
 
-An AI-powered delivery recovery platform designed to reduce Non-Delivery Reports (NDRs) and Return-to-Origin (RTO) shipments through multilingual customer conversations and reliable TMS integration.
+AI-powered multilingual failed-delivery recovery platform developed for India AI Open - Round 2.
 
-Developed for India AI Open – Round 2.
+## Live Demo
+
+- Frontend: https://ndr-rescue-ai-nu.vercel.app/
+- Backend: https://ndr-rescue-ai-backend-4k12.onrender.com/
+- API Documentation: https://ndr-rescue-ai-backend-4k12.onrender.com/docs
+- GitHub: https://github.com/Nitin8604/ndr-rescue-ai
 
 ## Problem Statement
 
-Failed deliveries increase operational workload, logistics costs and customer dissatisfaction. Traditional NDR recovery relies heavily on manual customer calls and spreadsheets.
+Failed deliveries increase logistics costs, manual operational workload and customer dissatisfaction. Traditional NDR recovery depends heavily on manual calls and spreadsheets.
 
-NDR Rescue AI aims to automate this process through intelligent customer communication, validated delivery preferences and reliable shipment updates.
+NDR Rescue AI automates customer communication, collects delivery preferences and performs validated shipment updates through the Dellivery TMS sandbox.
 
-## Proposed Solution
+## Implemented Features
 
-The platform retrieves failed delivery events from the Dellivery TMS, communicates with customers through a WhatsApp-style chat interface, collects delivery preferences and performs validated TMS write-backs.
+### Reliable TMS Integration
 
-An operations dashboard will allow human operators to monitor conversations, track recovery metrics and take over when necessary.
+- Bearer token authentication
+- Automatic pagination
+- Rate limiting at 30 requests per minute per API key
+- Exponential backoff with jitter
+- HTTP 429 Retry-After handling
+- Network and server error retries
+- Idempotent write-back requests
+- Persistent action records and recovery mechanism
 
-## System Architecture
+### Multilingual AI Agent
 
-```mermaid
-flowchart TD
-    A[Dellivery TMS] <--> B[Reliable TMS Client]
-    B <--> C[FastAPI Backend]
-    C <--> D[Supabase PostgreSQL]
-    C <--> E[AI Conversation Agent]
-    E --> F[Safety and Validation]
-    C <--> G[WhatsApp Style Web Chat]
-    C <--> H[Operations Dashboard]
-```
+- English, Hindi, Hinglish and Tamil
+- Reason-specific customer conversations
+- Delivery rescheduling with date and time slot
+- Address correction with pincode and landmark
+- Pincode serviceability validation
+- Prepaid conversion requests
+- Customer refusal and RTO confirmation
+- Explicit confirmation before delivery modifications
+- Single-reminder mechanism
+- STOP opt-out and human escalation
 
-The diagram represents the proposed final architecture. Implementation status is listed below.
+### Operations Dashboard
+
+- Live conversation monitoring
+- AWB, brand, reason and status filters
+- Conversation and TMS action timeline
+- Human takeover and operator replies
+- Automatic refresh every 15 seconds
+- Contacted, resolved and rescued case metrics
+- Rescue rate and median resolution time
+
+### Security
+
+- Environment-based secret management
+- Tenant-scoped data access
+- PII masking and restricted LLM inputs
+- Database Row Level Security
+- Deterministic validation of shipment actions
+- Unauthorized refund and discount restrictions
+- Customer opt-out handling
 
 ## Technology Stack
 
 | Component | Technology |
 |---|---|
-| Backend | Python, FastAPI |
-| HTTP Client | HTTPX |
-| Database | PostgreSQL, Supabase |
+| Frontend | React, Vite, CSS |
+| Backend | Python 3.14.4, FastAPI |
+| AI | Google Gemini and deterministic state machine |
+| Database | Supabase PostgreSQL |
 | ORM | SQLAlchemy |
-| Database Driver | Psycopg 3 |
-| Configuration | Pydantic Settings |
+| HTTP Client | HTTPX |
 | Testing | Pytest, Pytest-asyncio |
-| Frontend (planned) | React, Vite, Tailwind CSS |
-| AI Agent (planned) | LLM and deterministic state machine |
+| Frontend Hosting | Vercel |
+| Backend Hosting | Render |
 | Version Control | Git and GitHub |
 
-## Features and Implementation Status
+## System Architecture
 
-### Reliable TMS Integration
+```mermaid
+flowchart TD
+    A[Customer Web Chat] --> B[FastAPI Backend]
+    C[Operations Dashboard] <--> B
+    B <--> D[PostgreSQL Database]
+    B --> E[Safety and Intent Detection]
+    E --> F[Gemini AI]
+    E --> G[Deterministic State Machine]
+    F --> G
+    G --> H[Customer Confirmation]
+    H --> I[Action Service]
+    I --> J[Reliable TMS Client]
+    J <--> K[Dellivery TMS]
+    I --> D
+```
 
-- [x] Bearer token authentication
-- [x] NDR event retrieval
-- [x] Shipment details retrieval
-- [x] Automatic pagination
-- [x] Exponential backoff with jitter
-- [x] HTTP 429 Retry-After handling
-- [x] Network failure retries
-- [x] Rate limiting per API key
-- [x] Idempotency header support
-- [ ] Live write-back verification
-- [ ] Persistent action recovery
+## Demo Instructions
 
-### Multilingual AI Agent
+No separate application account is required.
 
-- [ ] English
-- [ ] Hindi
-- [ ] Hinglish
-- [ ] Tamil
-- [ ] Reason-specific conversations
-- [ ] Delivery rescheduling
-- [ ] Address correction
-- [ ] Prepaid conversion
-- [ ] Customer confirmation
-- [ ] Reminder handling
+1. Open the live frontend.
+2. Enter an open shipment AWB and its valid TMS sandbox API key.
+3. Click Start conversation.
+4. For a rescheduling scenario, send "Tomorrow morning".
+5. Review the proposed date and slot.
+6. Reply YES to confirm.
+7. Open Operations Dashboard.
+8. Enter the same TMS sandbox API key.
+9. Search the AWB and inspect its conversation and action timeline.
 
-### Database and Security
+Use a fresh open shipment for each write-back demonstration. API keys are not published in this repository.
 
-- [x] Supabase PostgreSQL integration
-- [x] Six relational database tables
-- [x] Unique idempotency constraints
-- [x] Row Level Security
-- [x] Environment-based secret management
-- [ ] Application-level tenant authorization
-- [ ] PII masking
-- [ ] STOP opt-out handling
-- [ ] Agent safety guardrails
+## Local Installation
 
-### Operations and Evaluation
+### Prerequisites
 
-- [ ] WhatsApp-style web chat
-- [ ] Operations dashboard
-- [ ] Human takeover
-- [ ] Shipment activity timeline
-- [ ] Recovery metrics
-- [ ] Mandatory evaluation endpoints
-- [ ] Pincode serviceability validation (bonus)
-- [ ] Production deployment
+- Python 3.14.4
+- Node.js compatible with the installed Vite version
+- Git
+- PostgreSQL or Supabase database
+- Dellivery TMS sandbox API key
+- Gemini API key
 
-## NDR Data Analysis
+### Backend Setup
 
-A live TMS sandbox pagination test conducted on 24 December 2026 retrieved 2,000 open NDR events.
+```powershell
+git clone https://github.com/Nitin8604/ndr-rescue-ai.git
+cd ndr-rescue-ai
+
+Copy-Item .env.example .env
+
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+pip install -r requirements.txt
+```
+
+Configure the root-level .env file using .env.example.
+
+Required configuration:
+
+- TMS_BASE_URL
+- TMS_API_KEY
+- DATABASE_URL
+- GEMINI_API_KEY
+- GEMINI_MODEL
+- EVAL_MODE=true
+
+Use a SQLAlchemy-compatible PostgreSQL connection URL with the psycopg driver.
+
+Initialize the database and start the backend:
+
+```powershell
+python init_db.py
+python -m uvicorn main:app --port 8000
+```
+
+Backend: http://127.0.0.1:8000
+
+### Frontend Setup
+
+Open a separate terminal from the repository root:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Frontend: http://localhost:5173
+
+The frontend defaults to the local backend URL.
+
+For deployment, configure VITE_API_BASE_URL in Vercel and FRONTEND_URL in Render.
+
+## Evaluation API
+
+Enable EVAL_MODE=true.
+
+### Start Conversation
+
+POST /api/eval/conversations
+
+```json
+{
+  "awb": "OPEN_SHIPMENT_AWB",
+  "tms_api_key": "YOUR_SANDBOX_API_KEY"
+}
+```
+
+Returns a conversation ID and assistant messages. The web client also receives a customer polling token.
+
+### Send Customer Message
+
+POST /api/eval/conversations/{conversation_id}/messages
+
+```json
+{
+  "text": "Tomorrow morning"
+}
+```
+
+Returns assistant messages.
+
+### Customer Updates
+
+GET /api/eval/conversations/{conversation_id}/updates
+
+Requires the customer polling token as a Bearer token.
+
+## Testing
+
+From the backend directory:
+
+```powershell
+python -m pytest -q
+```
+
+From the frontend directory:
+
+```powershell
+npm run build
+npm run lint
+```
+
+### Verified Test Results
+
+| Test | Result |
+|---|---|
+| Automated backend tests | 140 passed |
+| Failed automated tests | 0 |
+| Frontend production build | Passed |
+| Frontend lint | 0 errors, 0 warnings |
+| Live TMS pagination | 2,000 records |
+| Duplicate NDR records | 0 |
+| Multilingual live scenarios | 4/4 passed |
+| Address correction live scenario | 9/9 checks passed |
+| Human takeover live scenario | 5/5 checks passed |
+| Production customer chat | Passed |
+| Production dashboard | Passed |
+
+Database and live integration tests require valid sandbox configuration.
+
+Live sandbox tests that modify shipments should use fresh AWBs.
+
+## NDR Dataset Analysis
+
+Initial sandbox analysis on 24 December 2026:
 
 | NDR Reason | Count | Percentage |
 |---|---:|---:|
@@ -109,174 +256,40 @@ A live TMS sandbox pagination test conducted on 24 December 2026 retrieved 2,000
 | FUTURE_DELIVERY_REQUESTED | 270 | 13.50% |
 | CUSTOMER_REFUSED | 266 | 13.30% |
 | COD_NOT_READY | 245 | 12.25% |
-| Total | 2,000 | 100% |
+| Total | 2000 | 100% |
 
-Customer unavailability and address issues represent 60.95% of the observed NDR events.
+Customer unavailability and address issues account for 60.95% of the initial dataset.
 
-## Project Structure
+## Deployment Demo Results
 
-```text
-ndr-rescue-ai/
-├── backend/
-│   ├── main.py
-│   ├── config.py
-│   ├── database.py
-│   ├── models.py
-│   ├── init_db.py
-│   ├── rate_limiter.py
-│   ├── tms_client.py
-│   ├── test_connection.py
-│   ├── test_pagination.py
-│   ├── test_tms_client.py
-│   ├── test_database.py
-│   ├── pytest.ini
-│   └── requirements.txt
-├── frontend/
-├── docs/
-│   ├── discovery.md
-│   └── testing.md
-├── .env.example
-├── .gitignore
-├── ARCHITECTURE.md
-└── README.md
-```
-
-## Installation and Setup
-
-### Prerequisites
-
-- Python
-- Git
-- PostgreSQL or Supabase account
-- Dellivery TMS sandbox API key
-
-### Step 1: Clone the Repository
-
-Clone this repository using its GitHub URL and open the project directory.
-
-### Step 2: Create a Virtual Environment
-
-```powershell
-cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-### Step 3: Install Dependencies
-
-```powershell
-pip install -r requirements.txt
-```
-
-### Step 4: Configure Environment Variables
-
-Create a root-level `.env` file using `.env.example`.
-
-```powershell
-cd ..
-Copy-Item .env.example .env
-```
-
-Configure the following variables:
-
-```env
-TMS_BASE_URL=https://d2fx6o52qv8n2b.cloudfront.net
-TMS_API_KEY=
-TMS_RATE_LIMIT=30
-TMS_MAX_RETRIES=5
-TMS_TIMEOUT_SECONDS=30
-DATABASE_URL=
-EVAL_MODE=false
-```
-
-Use a PostgreSQL connection string compatible with SQLAlchemy and Psycopg 3.
-
-Never commit the actual `.env` file, API keys or database credentials.
-
-### Step 5: Initialize the Database
-
-```powershell
-cd backend
-python init_db.py
-```
-
-The initialization script creates the following tables:
-
-| Table | Purpose |
-|---|---|
-| shipments | Shipment information |
-| ndr_events | Failed delivery events |
-| conversations | Conversation state |
-| messages | Conversation messages |
-| tms_actions | TMS write-back actions |
-| audit_logs | Masked operational activity |
-
-### Step 6: Start the Backend
-
-```powershell
-python -m uvicorn main:app --reload
-```
-
-Backend URLs:
-
-- API: http://127.0.0.1:8000
-- Health check: http://127.0.0.1:8000/health
-- Swagger documentation: http://127.0.0.1:8000/docs
-
-## Testing
-
-Run the following commands from the backend directory.
-
-### Live TMS Connection Test
-
-```powershell
-python test_connection.py
-```
-
-### Full Pagination Test
-
-```powershell
-python test_pagination.py
-```
-
-### Automated Tests
-
-```powershell
-python -m pytest test_tms_client.py test_database.py -v
-```
-
-Database tests require a configured and initialized PostgreSQL database. The pagination test uses the current sandbox dataset.
-
-### Latest Verified Results
+Observed dashboard snapshot on 27 December 2026:
 
 | Metric | Result |
-|---|---|
-| Automated tests | 14 passed |
-| Failed tests | 0 |
-| Test success rate | 100% |
-| Test execution time | 8.12 seconds |
-| NDR events retrieved | 2,000 |
-| Unique NDR IDs | 2,000 |
-| Duplicate records | 0 |
-| Pagination execution time | 65.85 seconds |
-| Required database tables | 6 |
+|---|---:|
+| Total conversations | 16 |
+| Customers contacted | 14 |
+| Resolved cases | 10 |
+| Rescued cases | 9 |
+| Rescue rate | 56.25% |
+| Median resolution | 0.17 minutes |
+| Human escalations | 1 |
 
-Retry behavior, rate limiting and idempotency header reuse were tested using simulated HTTP responses. Live TMS write-back and end-to-end conversation testing remain pending.
+These are sandbox demonstration metrics, not commercial delivery performance or evidence of completed physical deliveries.
 
-## Security and Privacy
+Production customer chat successfully displayed a confirmed rescheduling response for shipment DLV1F6E100007 for 28 December 2026, morning slot.
 
-Current security foundations include:
+## Known Limitations
 
-- Environment-based credential management.
-- Masked configuration secrets.
-- Disabled SQL parameter exposure in SQLAlchemy errors.
-- Database Row Level Security.
-- Restricted anonymous database table access.
-- Unique idempotency constraints.
-
-Planned safeguards include PII masking, tenant authorization, opt-out handling, customer confirmation and deterministic validation of AI-generated actions.
-
-The agent will not offer unauthorized refunds, discounts or delivery promises.
+- WhatsApp-style web simulator rather than live WhatsApp integration.
+- Render free hosting may experience cold-start delays.
+- Session credentials, polling tokens and rate limiting use process-local memory.
+- A backend restart can require starting a new conversation.
+- Recovery is implemented, but live recovery after an ambiguous TMS write has not been demonstrated.
+- Multilingual understanding is limited to supported phrases and validated intents.
+- PII masking is a prototype safeguard, not a comprehensive privacy guarantee.
+- Evaluation message endpoints require stronger authentication before commercial use.
+- Production operator-to-customer polling and reminder delivery require additional verification.
+- Continuous bulk NDR outreach, voice calling, 300-conversation evaluation and measured cost per rescue are not demonstrated.
 
 ## Documentation
 
@@ -284,23 +297,21 @@ The agent will not offer unauthorized refunds, discounts or delivery promises.
 - [Testing Report](docs/testing.md)
 - [System Architecture](ARCHITECTURE.md)
 
-## Development Roadmap
+## AI Usage Log
 
-| Date | Focus |
+| Development Stage | AI Assistance |
 |---|---|
-| 24 December 2026 | Backend foundation, TMS integration, database and tests |
-| 25 December 2026 | AI agent, safety, write-back and evaluation endpoints |
-| 26 December 2026 | Frontend, operations dashboard and deployment |
-| 27 December 2026 | End-to-end testing, walkthrough and submission |
+| Backend foundation | Architecture, TMS client and database design |
+| AI agent | Prompt design, multilingual intent handling and state machine |
+| Reliability | Retry logic, idempotency, recovery and test generation |
+| Frontend | React components, dashboard and API integration |
+| Deployment | Configuration guidance and troubleshooting |
+| Documentation | README, architecture and evaluation preparation |
 
-## AI Usage Disclosure
+ChatGPT assisted with planning, implementation, debugging, testing and documentation. Google Gemini is used by the runtime conversation agent.
 
-ChatGPT was used for architecture planning, code generation, debugging, test design and documentation assistance.
+The developer is responsible for reviewing, executing, verifying and explaining the implementation.
 
-The developer executes and verifies the implementation locally and is responsible for reviewing, understanding and explaining the generated code.
+## Project Status
 
-## Current Project Status
-
-Under active development.
-
-The backend foundation, live TMS read integration and database schema have been implemented and tested. The multilingual agent, frontend, live write-back verification and production deployment are pending.
+Deployed and operational as a hackathon prototype, with customer chat, TMS integration, multilingual workflows and operations monitoring.
